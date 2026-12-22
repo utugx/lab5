@@ -6,15 +6,15 @@ int main() {
     printf("INPUT K: ");
     if (scanf("%d", &k) != 1) {
         printf("Error: expected an integer\n");
-        return 1;
+        return 0;
     }
     if (k < 1) {
         printf("Error: K must be positive\n");
-        return 1;
+        return 0;
     }
     if (k > 20) {
         printf("Error: K too large (max 20)\n");
-        return 1;
+        return ;
     }
 
     printf("\n=== K = %d ===\n", k);
