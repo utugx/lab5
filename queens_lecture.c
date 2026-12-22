@@ -1,60 +1,59 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include "queens.h"
 
-// Размер доски (сторона квадрата)
-static int boardSize;
+int matrix_size;
+int **board;
+int matrix_count = 0;
 
-// usedColumn[c] == 1, если столбец c уже занят ферзём
-static int *usedColumn;
+// можно ли поставить ферзя в (row, col)
+bool can_place(int row, int col) {
+    // столбец выше
+    for (int i = 0; i < row; i++) {
+        if (board[i][col]) return false;
+    }
+    // диагональ вверх-влево
+    for (int i = row, j = col; i >= 0 && j >= 0; i--, j--) {
+        if (board[i][j]) return false;
+    }
+    // диагональ вверх-вправо
+    for (int i = row, j = col; i >= 0 && j < matrix_size; i--, j++) {
+        if (board[i][j]) return false;
+    }
+    return true;
+}
 
-// usedMainDiag[d] == 1, если главная диагональ (col - row) занята.
-// Индекс сдвинут на +boardSize, потому что col - row может быть отрицательным.
-static int *usedMainDiag;
-
-// usedAntiDiag[d] == 1, если побочная диагональ (col + row) занята.
-static int *usedAntiDiag;
-
-static int solutionCount = 0;
-
-// Ставим ферзя в строку row (строки нумеруются с 1)
-static void placeQueen(int row) {
-    if (row > boardSize) {
-        solutionCount++;
+void backtrack_matrix(int row) {
+    if (row == matrix_size) {
+        matrix_count++;
         return;
     }
-    for (int col = 1; col <= boardSize; col++) {
-        // Индексы диагоналей считаем заранее, чтобы не повторять формулу
-        int mainIdx = col - row + boardSize;
-        int antiIdx = col + row;
 
-        if (usedColumn[col] == 0 && usedMainDiag[mainIdx] == 0 && usedAntiDiag[antiIdx] == 0) {
-            usedColumn[col] = 1;
-            usedMainDiag[mainIdx] = 1;
-            usedAntiDiag[antiIdx] = 1;
-
-            placeQueen(row + 1);
-
-            // Откат: снимаем ферзя, чтобы попробовать другой столбец
-            usedColumn[col] = 0;
-            usedMainDiag[mainIdx] = 0;
-            usedAntiDiag[antiIdx] = 0;
+    for (int col = 0; col < matrix_size; col++) {
+        if (can_place(row, col)) {
+            board[row][col] = 1;         // ставим ферзя
+            backtrack_matrix(row + 1);   // идём ниже
+            board[row][col] = 0;         // откат
         }
     }
 }
 
-void solve_lecture(int k) {
-    boardSize = k;
-    usedColumn   = (int*)calloc(boardSize + 1, sizeof(int));
-    usedMainDiag = (int*)calloc(2 * boardSize, sizeof(int));
-    usedAntiDiag = (int*)calloc(2 * boardSize + 2, sizeof(int));
-    solutionCount = 0;
+void solve_matrix(int k) {
+    matrix_size = k;
+    matrix_count = 0;
 
-    placeQueen(1);
+    board = (int **)malloc(matrix_size * sizeof(int *));
+    for (int i = 0; i < matrix_size; i++) {
+        board[i] = (int *)calloc(matrix_size, sizeof(int));
+    }
 
-    printf("[Kostyuk] K=%d solutions: %d\n", boardSize, solutionCount);
+    backtrack_matrix(0);
 
-    free(usedColumn);
-    free(usedMainDiag);
-    free(usedAntiDiag);
+    printf("[Matrix]  K=%d solutions: %d\n", matrix_size, matrix_count);
+
+    for (int i = 0; i < matrix_size; i++) {
+        free(board[i]);
+    }
+    free(board);
 }

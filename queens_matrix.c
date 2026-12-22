@@ -3,55 +3,57 @@
 #include <stdbool.h>
 #include "queens.h"
 
-static int boardSize;
-static int **board;
-static int solutionCount = 0;
+int matrix_size;
+int **board;
+int matrix_count = 0;
 
-// Можно ли поставить ферзя в клетку (row, col).
-// Смотрим только вверх — в строках ниже ферзи ещё не расставлены.
-static bool isSafe(int row, int col) {
-    // Столбец: нет ли ферзя выше в этом же столбце
-    for (int i = 0; i < row; i++)
+// можно ли поставить ферзя в (row, col)
+bool can_place(int row, int col) {
+    // столбец выше
+    for (int i = 0; i < row; i++) {
         if (board[i][col]) return false;
-
-    // Диагональ вверх-влево
-    for (int i = row, j = col; i >= 0 && j >= 0; i--, j--)
+    }
+    // диагональ вверх-влево
+    for (int i = row, j = col; i >= 0 && j >= 0; i--, j--) {
         if (board[i][j]) return false;
-
-    // Диагональ вверх-вправо
-    for (int i = row, j = col; i >= 0 && j < boardSize; i--, j++)
+    }
+    // диагональ вверх-вправо
+    for (int i = row, j = col; i >= 0 && j < matrix_size; i--, j++) {
         if (board[i][j]) return false;
-
+    }
     return true;
 }
 
-// Перебираем все варианты для текущей строки row
-static void placeQueen(int row) {
-    if (row == boardSize) {
-        solutionCount++;
+void backtrack_matrix(int row) {
+    if (row == matrix_size) {
+        matrix_count++;
         return;
     }
-    for (int col = 0; col < boardSize; col++) {
-        if (isSafe(row, col)) {
-            board[row][col] = 1;
-            placeQueen(row + 1);
-            board[row][col] = 0;   // откат
+
+    for (int col = 0; col < matrix_size; col++) {
+        if (can_place(row, col)) {
+            board[row][col] = 1;         // ставим ферзя
+            backtrack_matrix(row + 1);   // идём ниже
+            board[row][col] = 0;         // откат
         }
     }
 }
 
 void solve_matrix(int k) {
-    boardSize = k;
-    solutionCount = 0;
+    matrix_size = k;
+    matrix_count = 0;
 
-    board = (int**)malloc(boardSize * sizeof(int*));
-    for (int i = 0; i < boardSize; i++)
-        board[i] = (int*)calloc(boardSize, sizeof(int));
+    board = (int **)malloc(matrix_size * sizeof(int *));
+    for (int i = 0; i < matrix_size; i++) {
+        board[i] = (int *)calloc(matrix_size, sizeof(int));
+    }
 
-    placeQueen(0);
+    backtrack_matrix(0);
 
-    printf("[Matrix]  K=%d solutions: %d\n", boardSize, solutionCount);
+    printf("[Matrix]  K=%d solutions: %d\n", matrix_size, matrix_count);
 
-    for (int i = 0; i < boardSize; i++) free(board[i]);
+    for (int i = 0; i < matrix_size; i++) {
+        free(board[i]);
+    }
     free(board);
 }

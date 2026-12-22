@@ -14,7 +14,7 @@ int main() {
     }
     if (k > 20) {
         printf("Error: K too large (max 20)\n");
-        return ;
+        return 0;
     }
 
     printf("\n=== K = %d ===\n", k);
