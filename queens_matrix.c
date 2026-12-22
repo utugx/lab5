@@ -3,42 +3,55 @@
 #include <stdbool.h>
 #include "queens.h"
 
-int K_m;
-int **board_m;
-int count_m = 0;
+static int boardSize;
+static int **board;
+static int solutionCount = 0;
 
-bool safe_m(int row, int col) {
+// Можно ли поставить ферзя в клетку (row, col).
+// Смотрим только вверх — в строках ниже ферзи ещё не расставлены.
+static bool isSafe(int row, int col) {
+    // Столбец: нет ли ферзя выше в этом же столбце
     for (int i = 0; i < row; i++)
-        if (board_m[i][col]) return false;
+        if (board[i][col]) return false;
+
+    // Диагональ вверх-влево
     for (int i = row, j = col; i >= 0 && j >= 0; i--, j--)
-        if (board_m[i][j]) return false;
-    for (int i = row, j = col; i >= 0 && j < K_m; i--, j++)
-        if (board_m[i][j]) return false;
+        if (board[i][j]) return false;
+
+    // Диагональ вверх-вправо
+    for (int i = row, j = col; i >= 0 && j < boardSize; i--, j++)
+        if (board[i][j]) return false;
+
     return true;
 }
 
-void place_m(int row) {
-    if (row == K_m) {
-        count_m++;
+// Перебираем все варианты для текущей строки row
+static void placeQueen(int row) {
+    if (row == boardSize) {
+        solutionCount++;
         return;
     }
-    for (int col = 0; col < K_m; col++) {
-        if (safe_m(row, col)) {
-            board_m[row][col] = 1;
-            place_m(row + 1);
-            board_m[row][col] = 0;
+    for (int col = 0; col < boardSize; col++) {
+        if (isSafe(row, col)) {
+            board[row][col] = 1;
+            placeQueen(row + 1);
+            board[row][col] = 0;   // откат
         }
     }
 }
 
 void solve_matrix(int k) {
-    K_m = k;
-    count_m = 0;
-    board_m = (int**)malloc(K_m * sizeof(int*));
-    for (int i = 0; i < K_m; i++)
-        board_m[i] = (int*)calloc(K_m, sizeof(int));
-    place_m(0);
-    printf("[Matrix]  K=%d solutions: %d\n", K_m, count_m);
-    for (int i = 0; i < K_m; i++) free(board_m[i]);
-    free(board_m);
+    boardSize = k;
+    solutionCount = 0;
+
+    board = (int**)malloc(boardSize * sizeof(int*));
+    for (int i = 0; i < boardSize; i++)
+        board[i] = (int*)calloc(boardSize, sizeof(int));
+
+    placeQueen(0);
+
+    printf("[Matrix]  K=%d solutions: %d\n", boardSize, solutionCount);
+
+    for (int i = 0; i < boardSize; i++) free(board[i]);
+    free(board);
 }
