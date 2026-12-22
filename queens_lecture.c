@@ -1,59 +1,55 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdbool.h>
 #include "queens.h"
 
-int matrix_size;
-int **board;
-int matrix_count = 0;
+int lecture_size;
+int *col_used;
+int *diag_right;
+int *diag_left;
+int lecture_count = 0;
 
-// можно ли поставить ферзя в (row, col)
-bool can_place(int row, int col) {
-    // столбец выше
-    for (int i = 0; i < row; i++) {
-        if (board[i][col]) return false;
-    }
-    // диагональ вверх-влево
-    for (int i = row, j = col; i >= 0 && j >= 0; i--, j--) {
-        if (board[i][j]) return false;
-    }
-    // диагональ вверх-вправо
-    for (int i = row, j = col; i >= 0 && j < matrix_size; i--, j++) {
-        if (board[i][j]) return false;
-    }
-    return true;
-}
-
-void backtrack_matrix(int row) {
-    if (row == matrix_size) {
-        matrix_count++;
+void backtrack_lecture(int row) {
+    if (row > lecture_size) {
+        lecture_count++;
         return;
     }
 
-    for (int col = 0; col < matrix_size; col++) {
-        if (can_place(row, col)) {
-            board[row][col] = 1;         // ставим ферзя
-            backtrack_matrix(row + 1);   // идём ниже
-            board[row][col] = 0;         // откат
+    for (int col = 1; col <= lecture_size; col++) {
+        int r_idx = col - row + lecture_size; // правая диагональ
+        int l_idx = col + row;                // левая диагональ
+
+        if (col_used[col] == 0 &&
+            diag_right[r_idx] == 0 &&
+            diag_left[l_idx] == 0) {
+
+            // отмечаем занятое
+            col_used[col] = 1;
+            diag_right[r_idx] = 1;
+            diag_left[l_idx] = 1;
+
+            backtrack_lecture(row + 1);
+
+            // снимаем отметки
+            col_used[col] = 0;
+            diag_right[r_idx] = 0;
+            diag_left[l_idx] = 0;
         }
     }
 }
 
-void solve_matrix(int k) {
-    matrix_size = k;
-    matrix_count = 0;
+void solve_lecture(int k) {
+    lecture_size = k;
+    lecture_count = 0;
 
-    board = (int **)malloc(matrix_size * sizeof(int *));
-    for (int i = 0; i < matrix_size; i++) {
-        board[i] = (int *)calloc(matrix_size, sizeof(int));
-    }
+    col_used = (int *)calloc(lecture_size + 1, sizeof(int));
+    diag_right = (int *)calloc(2 * lecture_size, sizeof(int));
+    diag_left = (int *)calloc(2 * lecture_size + 2, sizeof(int));
 
-    backtrack_matrix(0);
+    backtrack_lecture(1);
 
-    printf("[Matrix]  K=%d solutions: %d\n", matrix_size, matrix_count);
+    printf("[Kostyuk] K=%d solutions: %d\n", lecture_size, lecture_count);
 
-    for (int i = 0; i < matrix_size; i++) {
-        free(board[i]);
-    }
-    free(board);
+    free(col_used);
+    free(diag_right);
+    free(diag_left);
 }
