@@ -3,56 +3,71 @@
 #include <stdbool.h>
 #include "queens.h"
 
-int matrix_size;
-int **board;
-int matrix_count = 0;
-
-// можно ли поставить ферзя в (row, col)
-bool can_place(int row, int col) {
-    // столбец выше
+// Можно ли поставить ферзя в клетку (row, col)?
+// Смотрим вверх по столбцу и по двум диагоналям — нет ли там уже ферзя.
+bool can_place(int row, int col, int **board, int size) {
+    // Столбец выше
     for (int i = 0; i < row; i++) {
         if (board[i][col]) return false;
     }
-    // диагональ вверх-влево
+    // Диагональ вверх-влево
     for (int i = row, j = col; i >= 0 && j >= 0; i--, j--) {
         if (board[i][j]) return false;
     }
-    // диагональ вверх-вправо
-    for (int i = row, j = col; i >= 0 && j < matrix_size; i--, j++) {
+    // Диагональ вверх-вправо
+    for (int i = row, j = col; i >= 0 && j < size; i--, j++) {
         if (board[i][j]) return false;
     }
     return true;
 }
 
-void backtrack_matrix(int row) {
-    if (row == matrix_size) {
-        matrix_count++;
-        return;
+// Рекурсивно ставим ферзей по строкам.
+// Возвращаем, сколько всего расстановок получилось из этой ветки.
+int backtrack_matrix(int row, int **board, int size) {
+    // Все строки заполнили — нашли одну расстановку
+    if (row == size) {
+        return 1;
     }
 
-    for (int col = 0; col < matrix_size; col++) {
-        if (can_place(row, col)) {
-            board[row][col] = 1;         // ставим ферзя
-            backtrack_matrix(row + 1);   // идём ниже
-            board[row][col] = 0;         // откат
+    int count = 0;  // сколько нашли из текущей строки
+
+    for (int col = 0; col < size; col++) {
+        if (can_place(row, col, board, size)) {
+            board[row][col] = 1;                        // ставим ферзя
+            count += backtrack_matrix(row + 1, board, size);  // идём ниже
+            board[row][col] = 0;                        // откат
         }
     }
+    return count;
 }
 
 void solve_matrix(int k) {
-    matrix_size = k;
-    matrix_count = 0;
-
-    board = (int **)malloc(matrix_size * sizeof(int *));
-    for (int i = 0; i < matrix_size; i++) {
-        board[i] = (int *)calloc(matrix_size, sizeof(int));
+    // Доска KxK, изначально пустая
+    int **board = (int **)malloc(k * sizeof(int *));
+    if (board == NULL) {
+        printf("Error: not enough memory\n");
+        return;
     }
 
-    backtrack_matrix(0);
+    for (int i = 0; i < k; i++) {
+        board[i] = (int *)calloc(k, sizeof(int));
+        if (board[i] == NULL) {
+            printf("Error: not enough memory\n");
+            for (int j = 0; j < i; j++) {
+                free(board[j]);
+            }
+            free(board);
+            return;
+        }
+    }
 
-    printf("[Matrix]  K=%d solutions: %d\n", matrix_size, matrix_count);
+    // Начинаем с нулевой строки, счёт возвращается из рекурсии
+    int matrix_count = backtrack_matrix(0, board, k);
 
-    for (int i = 0; i < matrix_size; i++) {
+    printf("[Matrix]  K=%d solutions: %d\n", k, matrix_count);
+
+    // Не забываем освободить память
+    for (int i = 0; i < k; i++) {
         free(board[i]);
     }
     free(board);
