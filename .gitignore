@@ -1,4 +1,18 @@
+# Build artifacts
 *.exe
 *.out
 *.o
+output/
+queens
+
+# Qt Creator
+build-*/
+*.pro.user*
+*.pro.user
+.qmake.stash
+Makefile*
+debug/
+release/
+
+# VS Code
 .vscode/
